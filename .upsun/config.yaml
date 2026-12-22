@@ -1,0 +1,43 @@
+applications:
+  storefront:
+    type: "php:8.4"
+    source:
+      root: "/"
+    runtime:
+      extensions:
+        - blackfire
+    relationships:
+      mariadb:
+    variables:
+      php:
+        memory_limit: "256M"
+    web:
+      locations:
+        "/":
+          root: "public"
+          passthru: "/index.php"
+          expires: -1
+    hooks:
+      deploy: |
+        set -e
+        php bin/setup.php
+    workers:
+      traffic:
+        commands:
+          start: php bin/traffic.php
+
+services:
+  mariadb:
+    type: "mariadb:11.8"
+
+tasks:
+  performance-agent:
+    base: "performance-agent"
+
+routes:
+  "https://{default}/":
+    type: upstream
+    upstream: "storefront:http"
+    primary: true
+    cache:
+      enabled: false
